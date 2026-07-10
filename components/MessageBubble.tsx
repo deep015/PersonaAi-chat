@@ -50,9 +50,10 @@ export default function MessageBubble({ message }: Props) {
               isUser ? "text-blue-100" : "text-slate-400"
             }`}
           >
-            {new Date().toLocaleTimeString([], {
+            {new Date(message.timestamp).toLocaleTimeString("en-IN", {
               hour: "2-digit",
               minute: "2-digit",
+              hour12: true,
             })}
           </p>
         </div>
