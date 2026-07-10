@@ -37,70 +37,82 @@ export default function ChatClient() {
           "Node.js best practices",
         ];
 
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      role: "assistant",
-      content: `Hello ji 👋
+const [messages, setMessages] = useState<Message[]>([
+  {
+    role: "assistant",
+    content: `Hello ji 👋
 
 I'm your AI mentor inspired by ${personaName}.
 
 Feel free to ask anything about web development, programming, projects, career guidance or software engineering.`,
-    },
-  ]);
+    timestamp: Date.now(),
+  },
+]);
 
   const [loading, setLoading] = useState(false);
 
   const handleSend = async (text: string) => {
-    if (!text.trim()) return;
+  if (!text.trim()) return;
 
-    const userMessage: Message = {
-      role: "user",
-      content: text,
+  const userMessage: Message = {
+    role: "user",
+    content: text,
+    timestamp: Date.now(),
+  };
+
+  const updatedMessages: Message[] = [
+    ...messages,
+    userMessage,
+  ];
+
+  setMessages(updatedMessages);
+  setLoading(true);
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        persona,
+        message: text,
+        history: updatedMessages,
+      }),
+    });
+
+    const data = await response.json();
+
+    const assistantMessage: Message = {
+      role: "assistant",
+      content:
+        data.message ||
+        "Sorry, I couldn't generate a response.",
+      timestamp: Date.now(),
     };
 
-    const updatedMessages = [...messages, userMessage];
+    setMessages([
+      ...updatedMessages,
+      assistantMessage,
+    ]);
+  } catch (error) {
+    console.error(error);
 
-    setMessages(updatedMessages);
+    const errorMessage: Message = {
+      role: "assistant",
+      content:
+        "Something went wrong. Please try again.",
+      timestamp: Date.now(),
+    };
 
-    setLoading(true);
-
-    try {
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          persona,
-          message: text,
-          history: updatedMessages,
-        }),
-      });
-
-      const data = await response.json();
-
-      setMessages([
-        ...updatedMessages,
-        {
-          role: "assistant",
-          content:
-            data.message ||
-            "Sorry, I couldn't generate a response.",
-        },
-      ]);
-    } catch {
-      setMessages([
-        ...updatedMessages,
-        {
-          role: "assistant",
-          content:
-            "Something went wrong. Please try again.",
-        },
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  };
+    setMessages([
+      ...updatedMessages,
+      errorMessage,
+    ]);
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <main className="flex h-screen flex-col bg-slate-950 text-white">
@@ -216,15 +228,15 @@ Feel free to ask anything about web development, programming, projects, career g
               message={message}
             />
           ))}
-
-          {loading && (
-            <MessageBubble
-              message={{
-                role: "assistant",
-                content: "Thinking...",
-              }}
-            />
-          )}
+{loading && (
+  <MessageBubble
+    message={{
+      role: "assistant",
+      content: "Thinking...",
+      timestamp: Date.now(),
+    }}
+  />
+)}
 
         </div>
 
